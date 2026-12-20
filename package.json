@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node local/server.mjs",
-    "test": "node --test \"test/*.test.mjs\"",
+    "test": "node --test",
     "deploy": "sam deploy --guided"
   },
   "engines": {
