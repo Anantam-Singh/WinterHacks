@@ -36,6 +36,10 @@ function isoDate(value, nowMs) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
     throw new HttpError(400, 'Pick the date you will swap gifts.');
   }
+  // Date.parse rolls 31 February over to 3 March instead of refusing it.
+  if (new Date(value).toISOString().slice(0, 10) !== value) {
+    throw new HttpError(400, 'That date does not exist. Pick another swap day.');
+  }
   // A day of slack either side covers every time zone.
   if (Date.parse(value) < nowMs - 2 * DAY_MS) {
     throw new HttpError(400, 'Pick a swap day that is today or later.');
