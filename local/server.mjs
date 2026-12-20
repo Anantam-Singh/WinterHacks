@@ -15,7 +15,14 @@ const PORT = Number(process.env.PORT) || 3000;
 createServer(async (req, res) => {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
-  const url = new URL(req.url, `http://${req.headers.host}`);
+  let url;
+  try {
+    url = new URL(`http://localhost${req.url}`);
+  } catch {
+    res.writeHead(400, { 'content-type': 'text/plain' });
+    res.end('Bad request');
+    return;
+  }
 
   const event = {
     version: '2.0',
