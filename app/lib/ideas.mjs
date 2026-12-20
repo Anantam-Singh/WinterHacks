@@ -45,11 +45,15 @@ export function parseIdeas(raw) {
 
 const SYMBOL = { INR: '₹', USD: '$', EUR: '€', GBP: '£' };
 
+// Bullets ("- ", "• ") and numbering ("1. ", "2) "), but not a number that
+// belongs to the gift, like "65W charger" or "3 pairs of socks".
+const LIST_MARKER = /^\s*(?:[-*•]+\s*|\d{1,2}(?:\)\s*|\.\s+))*/;
+
 // Ideas straight from the wishlist, for when Bedrock isn't available.
 export function wishlistIdeas({ wishlist, budget, currency }) {
   const lines = String(wishlist || '')
     .split(/\n|,|;/)
-    .map((l) => l.replace(/^[\s\-*•\d.)]+/, '').replace(/https?:\/\/\S+/g, '').trim())
+    .map((l) => l.replace(LIST_MARKER, '').replace(/https?:\/\/\S+/g, '').trim())
     .filter((l) => l.length > 2);
   const cap = `${SYMBOL[currency] || ''}${budget}`;
   const ideas = lines.slice(0, MAX_IDEAS).map((l) => ({
