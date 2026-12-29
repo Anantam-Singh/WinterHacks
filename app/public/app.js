@@ -93,8 +93,9 @@ function linkify(raw) {
 }
 
 // A calendar file for swap day, made in the browser. Event titles never
-// name anyone, in case the calendar is shared.
-function calendarFile(group, shipBy) {
+// name anyone, in case the calendar is shared. Calendar apps treat a matching
+// UID as the same event, so each group needs its own.
+function calendarFile(group, groupId, shipBy) {
   const day = (iso) => iso.replaceAll('-', '');
   const nextDay = (iso) => {
     const d = parseDay(iso);
@@ -123,17 +124,17 @@ function calendarFile(group, shipBy) {
     'VERSION:2.0',
     'PRODID:-//Secret Santa Sorted//EN',
     'CALSCALE:GREGORIAN',
-    ...event(group.exchangeDate, `Secret Santa: ${group.name}`, `Gift swap day. Budget ${money(group.budget, group.currency)}.`, `swap-${day(group.exchangeDate)}`),
+    ...event(group.exchangeDate, `Secret Santa: ${group.name}`, `Gift swap day. Budget ${money(group.budget, group.currency)}.`, `swap-${groupId}`),
     ...(shipBy
-      ? event(shipBy, `Post your Secret Santa gift (${group.name})`, 'Courier it today so it arrives before swap day.', `ship-${day(shipBy)}`)
+      ? event(shipBy, `Post your Secret Santa gift (${group.name})`, 'Courier it today so it arrives before swap day.', `ship-${groupId}`)
       : []),
     'END:VCALENDAR',
   ];
   return new Blob([lines.join('\r\n')], { type: 'text/calendar' });
 }
 
-function downloadCalendar(group, shipBy) {
-  const url = URL.createObjectURL(calendarFile(group, shipBy));
+function downloadCalendar(group, groupId, shipBy) {
+  const url = URL.createObjectURL(calendarFile(group, groupId, shipBy));
   const a = document.createElement('a');
   a.href = url;
   a.download = 'secret-santa.ics';
@@ -1199,7 +1200,7 @@ async function renderMe(token, { quiet = false } = {}) {
 
   app.querySelector('#add-calendar').addEventListener('click', () => {
     const shipBy = current.draw ? shipByIso(current.me, current.draw.recipient, group.exchangeDate) : null;
-    downloadCalendar(group, shipBy);
+    downloadCalendar(group, groupId, shipBy);
     toast(shipBy ? 'Calendar file saved, with a reminder to post your gift.' : 'Calendar file saved.');
   });
 
