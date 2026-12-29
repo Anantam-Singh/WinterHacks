@@ -565,6 +565,25 @@ async function renderJoin(groupId, code) {
   const { group } = data;
   const mine = saved.all()[groupId];
   const joinedAlready = Boolean(mine?.me);
+  const joinedCallout = joinedAlready
+    ? `<section class="callout">
+         <h2>You've already joined as ${esc(mine.myName || 'yourself')}</h2>
+         <p>Your private page is saved on this device.</p>
+         <a class="btn" href="#/me/${esc(mine.me)}">Open my page</a>
+       </section>`
+    : '';
+
+  // After the reveal the API turns everyone away, so don't offer the form.
+  if (group.revealed) {
+    show(`
+      <header class="page-head">
+        <h1>${esc(group.name)}</h1>
+        <p class="page-sub">The Santas have been revealed, so this group is closed and nobody else can join. If ${esc(group.organizerName)} runs it again next year, ask for the new invite link.</p>
+      </header>
+      ${joinedCallout}`);
+    return;
+  }
+
   const status =
     group.status === 'drawn'
       ? "Names have already been drawn, but you can still join. One person's envelope changes to include you, and everyone else's stays the same."
@@ -579,15 +598,7 @@ async function renderJoin(groupId, code) {
       ${factsHtml(group)}
     </header>
 
-    ${
-      joinedAlready
-        ? `<section class="callout">
-             <h2>You've already joined as ${esc(mine.myName || 'yourself')}</h2>
-             <p>Your private page is saved on this device.</p>
-             <a class="btn" href="#/me/${esc(mine.me)}">Open my page</a>
-           </section>`
-        : ''
-    }
+    ${joinedCallout}
 
     <section class="panel">
       <h2>${joinedAlready ? 'Add someone else' : 'Add yourself'}</h2>
