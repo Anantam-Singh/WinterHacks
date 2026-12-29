@@ -106,6 +106,9 @@ const threadFor = (messages, myRole) =>
 const sentTo = (person, recipientId) => (person?.gift && person.gift.to === recipientId ? person.gift : null);
 const arrivedFrom = (person, santaId) =>
   person?.arrived && santaId && person.arrived.from === santaId ? person.arrived : null;
+// Whether someone has opened an envelope since names were last drawn. A small
+// repair doesn't move drawnAt, so this never shows whose envelope changed.
+const openedThisDraw = (group, person) => Boolean(group.drawnAt && person.seenChangeAt >= group.drawnAt);
 // Once the organizer reveals the Santas, the draw is final.
 function assertOpen(group) {
   if (group.revealedAt) throw new HttpError(409, 'The Santas have been revealed, so this group is closed.');
@@ -570,7 +573,7 @@ export function createApi(store, { rng = Math.random, now = () => Date.now(), id
           name: p.name,
           city: p.city,
           hasWishlist: Boolean(p.wishlist),
-          opened: Boolean(p.openedAt),
+          opened: openedThisDraw(group, p),
         })),
         rules: group.exclusions,
       },
@@ -657,8 +660,9 @@ export function createApi(store, { rng = Math.random, now = () => Date.now(), id
           throw again;
         }
       }
-      // On a redraw, everyone who already opened theirs sees an "updated" note.
-      const changedAt = group.status === 'drawn' ? markChanged({}, ids) : {};
+      // Anyone who opened an envelope from an earlier draw, even one that was
+      // cancelled since, gets this one sealed with an "updated" note.
+      const changedAt = markChanged({}, ids);
       await store.commit({
         group: { ...group, status: 'drawn', assignments: result.assignments, shape: result.shape, drawnAt: now(), changedAt },
         expectedVersion: group.version,
